@@ -14,7 +14,7 @@ Run `npm ci` and `npm run check:release` on a clean checkout.
 ## Skin checks
 - Choose each skin from the top selector, restart and verify the selection is retained.
 - In Vinyl, skip tracks and confirm the tonearm lifts, the old record leaves left, the new record enters left, and the tonearm returns. Playback must not wait on this visual exchange.
-- In Compact Disc, verify swaps occur to/from the right, and both disc skins derive their background colors from the current art.
+- In Vinyl, verify the square album sleeve and tinted record swap together, the title/artist label truncates cleanly, and the blurred background cross-fades. Swipe the record to skip tracks; drag or tap the arm to play/pause. Test light and dark mode, portrait and landscape.
 - In Dot Matrix, verify title/artist, circular art, one play/pause button above previous/next, and no bottom bar. Grant audio access only if desired; the spectrum must stay idle on silence, pause, unavailable output, and without permission.
 - Test rapid skips, delayed/missing artwork, background/foreground, disabled animation preference, portrait, landscape and narrow screens.
 

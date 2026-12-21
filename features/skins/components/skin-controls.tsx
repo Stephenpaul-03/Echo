@@ -20,24 +20,25 @@ export function PlaybackButton({ track, control, foreground, button, muted, acti
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !enabled }}
-      disabled={!enabled} onPress={() => void control(action)}
-      style={({ pressed }) => [styles.button, { height, width: wide ? '100%' : height, backgroundColor: button, opacity: enabled ? pressed ? .72 : 1 : .42 }]}
+      android_ripple={{ color: foreground + "22", borderless: false }} disabled={!enabled} onPress={() => void control(action)}
+      style={({ pressed }) => [styles.button, { height, width: wide ? '100%' : height, backgroundColor: button, opacity: enabled ? pressed ? .68 : 1 : .42, transform: [{ scale: pressed && enabled ? .92 : 1 }] }]}
     >
       <Icon source={icon} size={wide ? 30 : 25} color={enabled ? color ?? foreground : muted} />
     </Pressable>
   );
 }
 
-export function Transport({ matrix = false, ...props }: SkinControlsProps & { matrix?: boolean }) {
+export function Transport({ matrix = false, matrixHeight = 112, ...props }: SkinControlsProps & { matrix?: boolean; matrixHeight?: number }) {
   const play = props.track?.playing ? 'pause' : 'play';
   const previous = <PlaybackButton {...props} action="skipPrevious" label="Previous track" icon="skip-previous" height={matrix ? 48 : 54} />;
   const next = <PlaybackButton {...props} action="skipNext" label="Next track" icon="skip-next" height={matrix ? 48 : 54} />;
+  const rowHeight = Math.max(35, (matrixHeight - 8) / 2);
   return matrix ? (
-    <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-      <PlaybackButton {...props} wide action={play} label={play === 'play' ? 'Play' : 'Pause'} icon={play} height={56} />
+    <View style={{ minWidth: 0, gap: 8 }}>
+      <PlaybackButton {...props} wide action={play} label={play === 'play' ? 'Play' : 'Pause'} icon={play} height={rowHeight} />
       <View style={[styles.row, { gap: 8 }]}>
-        <View style={{ flex: 1 }}><PlaybackButton {...props} wide action="skipPrevious" label="Previous track" icon="skip-previous" height={48} /></View>
-        <View style={{ flex: 1 }}><PlaybackButton {...props} wide action="skipNext" label="Next track" icon="skip-next" height={48} /></View>
+        <View style={{ flex: 1 }}><PlaybackButton {...props} wide action="skipPrevious" label="Previous track" icon="skip-previous" height={rowHeight} /></View>
+        <View style={{ flex: 1 }}><PlaybackButton {...props} wide action="skipNext" label="Next track" icon="skip-next" height={rowHeight} /></View>
       </View>
     </View>
   ) : (
@@ -86,7 +87,7 @@ export function Progress({ track, control, foreground, muted, active }: SkinCont
   );
 }
 const styles = StyleSheet.create({
-  button: { alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
+  button: { alignItems: 'center', justifyContent: 'center', borderRadius: 24, overflow: "hidden" },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   time: { fontVariant: ['tabular-nums'], fontSize: 12 },
 });

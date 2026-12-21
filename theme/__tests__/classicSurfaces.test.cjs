@@ -9,7 +9,7 @@ const load = loader({
     MD3DarkTheme: { colors: {} },
   },
 });
-const { buildPaperTheme, THEME_PRESETS } = load("theme/buildPaperTheme.ts");
+const { buildPaperTheme } = load("theme/buildPaperTheme.ts");
 const luminance = (hex) =>
   [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -19,14 +19,14 @@ const contrast = (a, b) =>
   (Math.max(luminance(a), luminance(b)) + 0.05) /
   (Math.min(luminance(a), luminance(b)) + 0.05);
 
-test("Classic page, card and control surfaces stay distinct and text stays readable in every mode and accent", () => {
-  for (const themeId of Object.keys(THEME_PRESETS)) {
+test("Classic page, card and control surfaces stay distinct and text stays readable in every mode", () => {
+  for (const themeId of ["mono"]) {
     for (const [mode, trueBlack] of [
       ["light", false],
       ["dark", false],
       ["dark", true],
     ]) {
-      const { colors: c } = buildPaperTheme({ themeId, mode, trueBlack });
+      const { colors: c } = buildPaperTheme({ mode, trueBlack });
       assert.ok(
         contrast(c.background, c.surface) >= 1.1,
         `${themeId}/${mode}/${trueBlack}: page/card separation`,
@@ -44,11 +44,10 @@ test("Classic page, card and control surfaces stay distinct and text stays reada
   }
 });
 
-test("AMOLED changes surfaces while preserving the selected dark accent and ignores its flag in light mode", () => {
-  for (const themeId of Object.keys(THEME_PRESETS)) {
-    const dark = buildPaperTheme({ themeId, mode: "dark" }).colors;
+test("AMOLED changes surfaces while preserving the fixed dark accent and ignores its flag in light mode", () => {
+  {
+    const dark = buildPaperTheme({ mode: "dark" }).colors;
     const amoled = buildPaperTheme({
-      themeId,
       mode: "dark",
       trueBlack: true,
     }).colors;
@@ -60,8 +59,8 @@ test("AMOLED changes surfaces while preserving the selected dark accent and igno
     ])
       assert.equal(dark[key], amoled[key]);
     assert.deepEqual(
-      buildPaperTheme({ themeId, mode: "light" }).colors,
-      buildPaperTheme({ themeId, mode: "light", trueBlack: true }).colors,
+      buildPaperTheme({ mode: "light" }).colors,
+      buildPaperTheme({ mode: "light", trueBlack: true }).colors,
     );
   }
 });

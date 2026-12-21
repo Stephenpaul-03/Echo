@@ -2,13 +2,20 @@ name: Pocket Metro Bundle
 
 on:
   workflow_dispatch:
-  # Revalidate the exporter when the workflow or export scripts change.
+  # Export a new bundle when the exporter or app UI changes.
   push:
     branches: [main]
     paths:
       - '.github/workflows/pocket-metro-bundle.yml'
       - 'scripts/build-pocket-metro.mjs'
       - 'scripts/validate-pocket-metro.mjs'
+      - 'App.tsx'
+      - 'features/**'
+      - 'src/**'
+      - 'theme/**'
+      - 'hooks/**'
+      - 'navigation/**'
+      - 'components/**'
 
 permissions:
   contents: read

@@ -1,89 +1,95 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import type { TrackSnapshot } from '@/features/now-playing/types';
 import { reconcileVisualTrack } from '@/features/now-playing/visual-track';
-import { discTimings } from './skin-model';
+import { discTimings, sameVisualTrack } from './skin-model';
 
-const key = (track: TrackSnapshot | null) => track ? `${track.sessionId}|${track.id}` : null;
-export function useDiscMotion(track: TrackSnapshot | null, direction: -1 | 1, distance: number, motion: boolean, tonearm: boolean) {
+const resting = (track: TrackSnapshot | null) => track?.playing ? 0 : 1;
+const timing = (value: Animated.Value, toValue: number, duration: number) =>
+  Animated.timing(value, { toValue, duration, easing: Easing.inOut(Easing.cubic), useNativeDriver: true, isInteraction: false });
+
+export function useDiscMotion(track: TrackSnapshot | null, distance: number, motion: boolean) {
   const [shown, setShown] = useState(track);
+  const [recordVersion, setRecordVersion] = useState(0);
+  const [phase, setPhase] = useState<'idle' | 'exit' | 'enter'>('idle');
   const last = useRef(track);
   const latest = useRef(track);
-  const translating = useRef(false);
+  const phaseRef = useRef(phase);
   const animation = useRef<Animated.CompositeAnimation | null>(null);
-  const generation = useRef(0);
+  const token = useRef(0);
   const translate = useRef(new Animated.Value(0)).current;
-  const arm = useRef(new Animated.Value(track ? 0 : 1)).current;
+  const arm = useRef(new Animated.Value(resting(track))).current;
   const display = useCallback((value: TrackSnapshot | null) => {
+    if (!sameVisualTrack(last.current, value)) setRecordVersion(v => v + 1);
     last.current = value;
     setShown(value);
   }, []);
-  const transition = useCallback(function exchange() {
-    if (translating.current) return;
-    if (key(last.current) === key(latest.current)) { display(latest.current); return; }
-    if (!last.current || !latest.current || !motion || distance <= 0) {
-      display(latest.current); translate.setValue(0); arm.setValue(latest.current ? 0 : 1); return;
-    }
-    translating.current = true;
-    const token = ++generation.current;
-    const timing = (value: Animated.Value, toValue: number, duration: number) =>
-      Animated.timing(value, { toValue, duration, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
-    const out = Animated.sequence([timing(arm, 1, tonearm ? discTimings.lift : 0), timing(translate, direction * distance, discTimings.exit)]);
-    animation.current = out;
-    out.start(({ finished }) => {
-      if (!finished || token !== generation.current) return;
+  const setStage = useCallback((value: typeof phase) => { phaseRef.current = value; setPhase(value); }, []);
+  const reset = useCallback(() => {
+    token.current++;
+    animation.current?.stop();
+    translate.setValue(0);
+    display(latest.current);
+    arm.setValue(resting(latest.current));
+    setStage('idle');
+  }, [arm, display, setStage, translate]);
+
+  useLayoutEffect(() => {
+    latest.current = track ? reconcileVisualTrack(track, latest.current).next : null;
+    if (!motion || !latest.current || !last.current || distance <= 0) { reset(); return; }
+    if (sameVisualTrack(last.current, latest.current)) {
       display(latest.current);
-      const enter = Animated.sequence([timing(translate, 0, discTimings.enter), timing(arm, latest.current ? 0 : 1, tonearm ? discTimings.settle : 0)]);
-      animation.current = enter;
-      enter.start(({ finished: settled }) => {
-        if (!settled || token !== generation.current) return;
-        translating.current = false;
-        animation.current = null;
-        // Coalesce rapid skips: the most recent actual track always wins.
-        exchange();
+      if (phaseRef.current === 'idle') {
+        animation.current?.stop();
+        animation.current = timing(arm, resting(latest.current), discTimings.settle);
+        animation.current.start();
+      }
+      return;
+    }
+    if (phaseRef.current !== 'idle') return;
+    animation.current?.stop();
+    const generation = ++token.current;
+    setStage('exit');
+    animation.current = Animated.sequence([timing(arm, 1, discTimings.lift), timing(translate, -distance, discTimings.exit)]);
+    animation.current.start(({ finished }) => {
+      if (!finished || generation !== token.current) return;
+      display(latest.current);
+      // The entrance begins only after React mounts the replacement record.
+      setStage('enter');
+    });
+  }, [track, phase, motion, distance, reset, display, arm, translate, setStage]);
+
+  useLayoutEffect(() => {
+    if (phase !== 'enter' || !motion || phaseRef.current !== 'enter') return;
+    const generation = token.current;
+    animation.current = timing(translate, 0, discTimings.enter);
+    animation.current.start(({ finished }) => {
+      if (!finished || generation !== token.current) return;
+      animation.current = timing(arm, resting(latest.current), discTimings.settle);
+      animation.current.start(({ finished: settled }) => {
+        if (settled && generation === token.current) setStage('idle');
       });
     });
-  }, [arm, direction, distance, display, motion, tonearm, translate]);
-
-  useEffect(() => {
-    const previous = latest.current;
-    // Use only known matching artwork from the same session; never wait for decoding to switch tracks.
-    const reconciled = track ? reconcileVisualTrack(track, previous).next : null;
-    latest.current = reconciled;
-    if (!reconciled) {
-      generation.current++; animation.current?.stop(); translating.current = false;
-      display(null); translate.setValue(0); arm.setValue(1);
-    } else if (key(reconciled) === key(last.current)) display(reconciled);
-    else transition();
-  }, [track, transition, display, translate, arm]);
-
-  useEffect(() => () => {
-    generation.current++; animation.current?.stop(); translating.current = false;
-  }, []);
-  useEffect(() => {
-    if (!motion) {
-      generation.current++; animation.current?.stop(); translating.current = false;
-      display(latest.current); translate.setValue(0); arm.setValue(latest.current ? 0 : 1);
-    }
-  }, [motion, arm, translate, display]);
-  return { shown, translate, arm };
+  }, [phase, motion, arm, translate, setStage]);
+  useEffect(() => () => { token.current++; animation.current?.stop(); }, []);
+  return { shown, translate, arm, recordVersion, busy: phase !== 'idle' };
 }
 
-export function useDiscSpin(playing: boolean, motion: boolean, period = 5200) {
+export function useDiscSpin(active: boolean, motion: boolean, period = 14500) {
   const rotation = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    let active = playing && motion;
+    let running = active && motion;
     let animation: Animated.CompositeAnimation | null = null;
     const cycle = (value: number) => {
-      if (!active) return;
+      if (!running) return;
       const start = Math.max(0, Math.min(.999, value));
       animation = Animated.timing(rotation, { toValue: 1, duration: (1 - start) * period, easing: Easing.linear, useNativeDriver: true, isInteraction: false });
       animation.start(({ finished }) => {
-        if (finished && active) { rotation.setValue(0); cycle(0); }
+        if (finished && running) { rotation.setValue(0); cycle(0); }
       });
     };
     rotation.stopAnimation(cycle);
-    return () => { active = false; animation?.stop(); rotation.stopAnimation(); };
-  }, [playing, motion, period, rotation]);
+    return () => { running = false; animation?.stop(); rotation.stopAnimation(); };
+  }, [active, motion, period, rotation]);
   return rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 }

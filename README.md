@@ -7,7 +7,7 @@ A native React Native / Expo + Paper foundation for a player-agnostic Android no
 - Shared Paper components, gallery, adaptive layouts, themes and settings from Starter-Kits.
 - Android notification listener and standard MediaSession integration ported from Echo.
 - Track metadata, artwork, playback state, session and package identity, available transport actions and queue context (when the player exposes them).
-- Three selectable skins: Vinyl, Compact Disc and Dot Matrix. The last selected skin is remembered.
+- Two selectable skins: Vinyl and Dot Matrix. Choose a skin in Settings; the last selection is remembered. Both support light and dark mode and portrait and landscape.
 - Real-time output spectrum on compatible Android devices (opt-in audio permission; no recordings).
 - App whitelist and starting orientation preferences are not implemented yet.
 

@@ -35,16 +35,13 @@ test('custom entities keep their chosen color while maintaining readable tile la
   }
 });
 
-test('the twelve accents include complete, readable Terracotta and Citrus themes in both modes', () => {
+test('the monochrome theme has readable accent pairs in both modes', () => {
   const loadTheme = loader({ './typography': { paperFonts:{} }, 'react-native': { Appearance:{getColorScheme:()=> 'light'} }, 'react-native-paper':{ MD3LightTheme:{dark:false,colors:{}}, MD3DarkTheme:{dark:true,colors:{}} } });
-  const { THEME_PRESETS, buildPaperTheme } = loadTheme('theme/buildPaperTheme.ts');
-  assert.equal(Object.keys(THEME_PRESETS).length,12);
-  assert.equal(new Set(Object.values(THEME_PRESETS).map(preset=>preset.primarySeed)).size,12);
-  for(const themeId of ['terracotta','citrus']) for(const mode of ['light','dark']) {
-    const { colors } = buildPaperTheme({mode,themeId});
+  const { buildPaperTheme } = loadTheme('theme/buildPaperTheme.ts');
+  for(const mode of ['light','dark']) {
+    const { colors } = buildPaperTheme({mode});
     assert.ok(contrast(colors.primary,colors.onPrimary)>=4.5);
     assert.ok(contrast(colors.primaryContainer,colors.onPrimaryContainer)>=4.5);
-    assert.notEqual(colors.primary,buildPaperTheme({mode,themeId:'sage'}).colors.primary);
   }
 });
 
@@ -60,13 +57,13 @@ test('the twelve accents include complete, readable Terracotta and Citrus themes
 });
 
 
-test('the rounded theme keeps Mono surfaces and elevations identical across every accent and display mode', () => {
+test('the rounded theme keeps Mono surfaces and elevations identical across display modes', () => {
   const loadTheme = loader({ './typography': { paperFonts:{} }, 'react-native': { Appearance:{getColorScheme:()=> 'light'} }, 'react-native-paper':{ MD3LightTheme:{dark:false,colors:{}}, MD3DarkTheme:{dark:true,colors:{}} } });
-  const { THEME_PRESETS, buildPaperTheme } = loadTheme('theme/buildPaperTheme.ts');
+  const { buildPaperTheme } = loadTheme('theme/buildPaperTheme.ts');
   for (const [mode, trueBlack] of [['light', false], ['light', true], ['dark', false], ['dark', true]]) {
-    const mono = sageTheme(buildPaperTheme({themeId:'mono', mode, trueBlack}), trueBlack);
-    for (const themeId of Object.keys(THEME_PRESETS)) {
-      const base = buildPaperTheme({themeId, mode, trueBlack});
+    const mono = sageTheme(buildPaperTheme({mode, trueBlack}), trueBlack);
+    for (const themeId of ["mono"]) {
+      const base = buildPaperTheme({mode, trueBlack});
       const theme = sageTheme(base, trueBlack);
       for (const key of ['background', 'onBackground', 'surface', 'onSurface', 'surfaceVariant', 'onSurfaceVariant', 'outline', 'outlineVariant', 'elevation']) {
         assert.deepEqual(theme.colors[key], mono.colors[key], `${themeId}/${mode}/${trueBlack}: ${key}`);
@@ -78,5 +75,5 @@ test('the rounded theme keeps Mono surfaces and elevations identical across ever
       if (mode === 'dark' && trueBlack) assert.equal(theme.colors.background, '#000000');
     }
   }
-  assert.equal(buildPaperTheme({}).colors.primary, buildPaperTheme({themeId:'mono'}).colors.primary);
+  assert.equal(buildPaperTheme({}).colors.primary, buildPaperTheme({mode:'light'}).colors.primary);
 });

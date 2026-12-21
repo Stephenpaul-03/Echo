@@ -35,8 +35,8 @@ test('tints support imported color formats and safe fallbacks', () => {
   assert.match(colorTreatment('invalid', true).foregroundColor, /^#[0-9a-f]{6}$/);
   assert.notEqual(colorTreatment('#6366F1', true).borderColor, colorTreatment('#6366F1', true, true).borderColor);
 });
-test('settings accents distinguish actions while preserving a supplied fallback', () => {
-  assert.notEqual(actionAccent('tag-multiple-outline', '#123456'), actionAccent('wallet-outline', '#123456'));
+test('settings actions use the fixed monochrome accent', () => {
+  assert.equal(actionAccent('tag-multiple-outline', '#123456'), actionAccent('wallet-outline', '#123456'));
   assert.equal(actionAccent('unknown', '#123456'), '#123456');
 });
 

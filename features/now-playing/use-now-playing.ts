@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { sameVisualTrack } from '@/features/skins/skin-model';
 import { nowPlaying, stampTrack } from './bridge';
 import type { ConnectionStatus, TrackSnapshot, TransportAction } from './types';
 
@@ -23,7 +24,7 @@ export function useNowPlaying() {
     currentTrack.current = next;
     setTrack(next);
     const pending = acknowledgement.current;
-    const changed = previous?.id !== next?.id || previous?.queueItemId !== next?.queueItemId;
+    const changed = !sameVisualTrack(previous, next);
     if (pending && (!next || changed)) {
       const expectedDirection = pending.action === 'skipNext' ? 1 : -1;
       const knownOffset = next && next.sessionId === previous?.sessionId
@@ -41,21 +42,23 @@ export function useNowPlaying() {
   }, []);
   const lastUpdate = useRef(0);
   const refreshing = useRef(false);
+  const eventVersion = useRef(0);
   const mounted = useRef(false);
   const failures = useRef(0);
   const refresh = useCallback(async () => {
     if (!nowPlaying || refreshing.current) return;
     refreshing.current = true;
+    const version = eventVersion.current;
     try {
       const health = await nowPlaying.refreshSessions();
-      if (!mounted.current) return;
+      if (!mounted.current || version !== eventVersion.current) return;
       lastUpdate.current = performance.now();
       failures.current = 0;
       acceptTrack(health.track ? stampTrack(health.track) : null);
       setStatus(!health.permission ? 'permission' : !health.connected ? 'disconnected' : health.track ? 'ready' : 'empty');
     } catch (cause) {
       if (__DEV__) console.warn('Echo session refresh failed', cause);
-      if (mounted.current && ++failures.current >= 2) { acceptTrack(null); setStatus('disconnected'); }
+      if (mounted.current && version === eventVersion.current && ++failures.current >= 2) { acceptTrack(null); setStatus('disconnected'); }
     } finally {
       refreshing.current = false;
     }
@@ -72,6 +75,7 @@ export function useNowPlaying() {
       try {
         subscriptions.push(
           addListener('onTrackUpdate', (next) => {
+            eventVersion.current++;
             lastUpdate.current = performance.now();
             failures.current = 0;
             acceptTrack(stampTrack(next));
@@ -79,11 +83,13 @@ export function useNowPlaying() {
             setError(null);
           }),
           addListener('onNoSession', () => {
+            eventVersion.current++;
             lastUpdate.current = performance.now();
             acceptTrack(null);
             setStatus('empty');
           }),
           addListener('onDisconnected', () => {
+            eventVersion.current++;
             acceptTrack(null);
             setStatus('disconnected');
             void refresh();

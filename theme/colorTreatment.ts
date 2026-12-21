@@ -40,18 +40,7 @@ export function colorTreatment(color: string, dark: boolean, selected = false, s
   };
 }
 
-/** Distinct, familiar accents for Settings actions that have no stored entity color. */
-export function actionAccent(icon: string, fallback: string): string {
-  if (/trash|delete|alert|reset/.test(icon)) return "#E66B75";
-  if (/shield|lock|fingerprint/.test(icon)) return "#42B994";
-  if (/palette|brush|theme|weather/.test(icon)) return "#A18ADC";
-  if (/wallet-plus/.test(icon)) return "#D5A05F";
-  if (/wallet|bank|credit|cash/.test(icon)) return "#8D8DEB";
-  if (/tag|shape|category/.test(icon)) return "#42B5AE";
-  if (/database|file|backup|export|import/.test(icon)) return "#D5A05F";
-  if (/heart|message/.test(icon)) return "#D980AB";
-  if (/bell|lightbulb|star/.test(icon)) return "#D8AD52";
-  if (/tune|cog|view|information|cellphone|gesture/.test(icon)) return "#78A7CF";
-  if (/account|person|briefcase/.test(icon)) return "#B391D4";
+/** Settings actions use the fixed monochrome theme. */
+export function actionAccent(_icon: string, fallback: string): string {
   return fallback;
 }

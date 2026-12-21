@@ -1,6 +1,5 @@
 import { sageTheme } from "./sage";
 import { buildPaperTheme, type ThemeMode } from "@/theme/buildPaperTheme";
-import { type ThemeId } from "@/theme/presets";
 import {
   DarkTheme,
   DefaultTheme,
@@ -9,15 +8,12 @@ import {
 
 export function getPaperTheme({
   mode,
-  themeId,
   trueBlack = false,
 }: {
   mode: ThemeMode;
-  themeId: ThemeId;
   trueBlack?: boolean;
 }) {
-  // Pass themeId directly — no more primarySeedHex/secondarySeedHex
-  return sageTheme(buildPaperTheme({ mode, themeId, trueBlack }), trueBlack);
+  return sageTheme(buildPaperTheme({ mode, trueBlack }), trueBlack);
 }
 
 export function getNavigationTheme(
