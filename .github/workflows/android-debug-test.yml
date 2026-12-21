@@ -1,0 +1,66 @@
+name: Android Debug Test APK
+
+on:
+  workflow_dispatch:
+  # Revalidate build tooling when it is changed; normal code pushes use Checks.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-debug-test.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: echo-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Build ARM64 Expo development APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npm run check:release
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --clean --no-install
+      - name: Build debug APK and native unit tests
+        working-directory: android
+        run: ./gradlew :app:assembleDebug :now-playing:testDebugUnitTest -PreactNativeArchitectures=arm64-v8a --console=plain -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+      - name: Verify and stage APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/test-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/test-apk/Echo-Reborn-arm64-debug.apk
+          signer="$(find "${ANDROID_HOME:?Android SDK unavailable}/build-tools" -mindepth 2 -maxdepth 2 -name apksigner -type f | sort -V | tail -n 1)"
+          test -x "$signer"
+          "$signer" verify --verbose dist/test-apk/Echo-Reborn-arm64-debug.apk
+          (cd dist/test-apk && sha256sum Echo-Reborn-arm64-debug.apk > Echo-Reborn-arm64-debug.apk.sha256)
+          {
+            echo '## Echo Reborn development APK'
+            echo 'Install the APK, then load the matching Pocket Metro ZIP. This debug build expects a Metro-compatible bundle server.'
+            printf 'Commit: `%s`\n' "$(git rev-parse HEAD)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echo-reborn-debug-arm64
+          path: dist/test-apk/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

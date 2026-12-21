@@ -26,3 +26,11 @@ npm run check:release
 Grant notification access from the now-playing screen and start playback in a compatible music player. Artwork depends on what the active media session exposes; disc palettes are derived from its cached artwork. Dot Matrix uses Android’s output mix, not per-player audio, and may remain idle on devices that restrict capture. See [manual checks](docs/testing.md).
 
 The project inherits the starter's GPL-3.0-only license. The original Echo integration retains its MIT notice in [licenses/Echo-MIT.txt](licenses/Echo-MIT.txt).
+
+## CI test builds
+
+- [Android Debug Test APK](https://github.com/Stephenpaul-03/Echo-Reborn/actions/workflows/android-debug-test.yml): ARM64 Expo development build for Pocket Metro (install once after native changes).
+- [Pocket Metro Bundle](https://github.com/Stephenpaul-03/Echo-Reborn/actions/workflows/pocket-metro-bundle.yml): validated Android JavaScript and assets ZIP, including launcher metadata. Select the intended source branch in the workflow dispatcher. Extract the GitHub artifact and import its inner ZIP in Pocket Metro; tap **Serve** then **Open**.
+- [Standalone release test APK](https://github.com/Stephenpaul-03/Echo-Reborn/actions/workflows/template-apk.yml): self-contained release-mode preview; not a Pocket Metro target.
+
+The debug and bundle workflows also run on changes to their build tooling, not ordinary application commits. For local bundle export, run `npm run build:pocket-metro` (requires the `zip` and `unzip` commands). Rebuild the debug APK after any native dependency, permission, or configuration change.

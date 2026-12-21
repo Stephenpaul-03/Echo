@@ -15,7 +15,8 @@
     "preios": "npm run check:fonts",
     "configure": "node scripts/configure-app.mjs",
     "test": "node --test scripts/__tests__/*.test.cjs theme/__tests__/*.test.cjs components/animations/__tests__/*.test.cjs navigation/__tests__/*.test.cjs && node --experimental-strip-types --test tests/*.test.ts",
-    "check:release": "npm run check:fonts && npm run typecheck && npm run lint && npm test"
+    "check:release": "npm run check:fonts && npm run typecheck && npm run lint && npm test",
+    "build:pocket-metro": "node scripts/build-pocket-metro.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
