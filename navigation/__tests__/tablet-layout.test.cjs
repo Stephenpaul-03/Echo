@@ -1,0 +1,17 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loader } = require('../../scripts/test-support/load-ts.cjs');
+test('native tablet classification survives rotation, keyboard changes, and narrow split windows', () => {
+  let window = { width: 720, height: 1152 };
+  const useTablet = loader({ 'react-native': { Platform: { OS: 'android' }, Dimensions: { get: () => ({ width: 720, height: 1152 }) }, useWindowDimensions: () => window } })('hooks/use-tablet-layout.ts').useTabletLayout;
+  assert.equal(useTablet(), true);
+  window = { width: 1152, height: 720 }; assert.equal(useTablet(), true);
+  window = { width: 400, height: 320 }; assert.equal(useTablet(), true);
+});
+test('small native phones stay compact and iPads remain tablet layouts', () => {
+  const platform = { OS: 'android', isPad: false };
+  const useTablet = loader({ 'react-native': { Platform: platform, Dimensions: { get: () => ({ width: 390, height: 844 }) }, useWindowDimensions: () => ({ width: 390, height: 844 }) } })('hooks/use-tablet-layout.ts').useTabletLayout;
+  assert.equal(useTablet(), false);
+  platform.OS = 'ios'; platform.isPad = true;
+  assert.equal(useTablet(), true);
+});

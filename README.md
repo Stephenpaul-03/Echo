@@ -1,3 +1,26 @@
 # Echo Reborn
 
-Native Android now-playing app rebuild.
+A native React Native / Expo + Paper foundation for a player-agnostic Android now-playing display.
+
+## Foundation
+
+- Shared Paper components, gallery, adaptive layouts, themes and settings from Starter-Kits.
+- Android notification listener and standard MediaSession integration ported from Echo.
+- Track metadata, artwork, playback state, session and package identity, available transport actions and queue context (when the player exposes them).
+- Temporary artwork verification screen. No finished skin or app whitelist yet.
+
+No web or Electron target. iOS retains the starter shell but does not support Android media-session access.
+
+## Development
+
+Node.js 22, Java 17 and Android SDK are required. Use a custom native development build, not Expo Go.
+
+```sh
+npm ci
+npm run android
+npm run check:release
+```
+
+Grant notification access from the temporary screen and start playback in a compatible music player. Artwork depends on what the active media session exposes. See [manual checks](docs/testing.md).
+
+The project inherits the starter's GPL-3.0-only license. The original Echo integration retains its MIT notice in [licenses/Echo-MIT.txt](licenses/Echo-MIT.txt).

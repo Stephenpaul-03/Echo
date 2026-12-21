@@ -1,0 +1,7 @@
+{
+  "name": "Echo Reborn",
+  "slug": "echo-reborn",
+  "scheme": "echo-reborn",
+  "androidPackage": "com.stephenpaul.echoreborn",
+  "iosBundleIdentifier": "com.stephenpaul.echoreborn"
+}
