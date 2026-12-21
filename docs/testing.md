@@ -19,3 +19,8 @@ Run `npm ci` and `npm run check:release` on a clean checkout.
 - Test rapid skips, delayed/missing artwork, background/foreground, disabled animation preference, portrait, landscape and narrow screens.
 
 The starting orientation preference, permanent settings redesign and per-app whitelist are intentionally deferred.
+
+## Immersive base
+- Install the new native debug APK before connecting the matching Pocket Metro export. On Main, reveal the status/navigation bars by an edge swipe; they should overlay the content and dismiss automatically. Tap the display to temporarily reveal Settings. Settings itself restores the normal system bars; return to Main to enter immersive mode again.
+- On Vinyl, skip tracks quickly and confirm each old blur fades to the theme background before the next blurred image appears. Pause and confirm rotation freezes; drag the tonearm across the record and away again. Verify long titles truncate on the curved label (no artist on the label) and landscape information sits at the bottom.
+- In Dot Matrix, verify the side panel stacks art above playback buttons in landscape, the screen has more spectrum area, controls use the same artwork color, title/artist use the included dot-grid font, and the spectrum drains before changing tracks or on pause, then rises on resume.

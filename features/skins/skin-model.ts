@@ -50,7 +50,19 @@ export function matrixColors(colors: readonly string[], dark: boolean, trueBlack
   for (let step = 1; contrast(foreground, background) < 4.5 && step <= 20; step++) {
     foreground = mixColor(major, end, step / 20);
   }
-  const button = mixColor(major, background, dark ? .28 : .35);
+  const button = foreground;
   return { background, foreground, button, buttonText: contrast(button, '#000000') >= contrast(button, '#ffffff') ? '#000000' : '#ffffff',
     muted: dark ? '#b9b9b9' : '#555555', faint: mixColor(background, foreground, .16) };
+}
+
+/** Move lit dots towards their target without jumping entire columns. */
+export function stepMatrixLevels(current: number[], target: number[], maxStep = 2): number[] {
+  let changed = false;
+  const next = current.map((value, index) => {
+    const desired = target[index] ?? 0;
+    const moved = value + Math.sign(desired - value) * Math.min(Math.abs(desired - value), maxStep);
+    if (moved !== value) changed = true;
+    return moved;
+  });
+  return changed ? next : current;
 }

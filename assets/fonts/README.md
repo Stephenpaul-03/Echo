@@ -3,3 +3,5 @@
 Figtree 400, 600, 700, and 800 supply body and interface typography. Bebas Neue supplies classic display headings. All required files are committed and available in a fresh checkout.
 
 Run `npm run check:fonts` to verify the files. Font licenses and copyright notices are in Figtree-OFL.txt and BebasNeue-OFL.txt.
+
+Echo Matrix is an original dot-grid typeface included under the project's GPL-3.0 license. Its reproducible source is `scripts/generate-matrix-font.py`. Latin letters are displayed in caps; unsupported scripts use system font fallback.

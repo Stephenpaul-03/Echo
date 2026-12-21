@@ -12,6 +12,7 @@ type Events = {
 };
 
 declare class NowPlayingModule extends NativeModule<Events> {
+  setImmersiveMode?(enabled: boolean, darkIcons: boolean): Promise<boolean>;
   refreshSessions(): Promise<SessionHealth>;
   artworkColors(uri: string): Promise<string[]>;
   startSpectrum(): Promise<boolean>;

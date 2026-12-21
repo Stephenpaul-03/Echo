@@ -18,6 +18,8 @@ export function useDiscMotion(track: TrackSnapshot | null, distance: number, mot
   const animation = useRef<Animated.CompositeAnimation | null>(null);
   const token = useRef(0);
   const translate = useRef(new Animated.Value(0)).current;
+  const armRest = useRef(resting(track));
+  const dragging = useRef(false);
   const arm = useRef(new Animated.Value(resting(track))).current;
   const display = useCallback((value: TrackSnapshot | null) => {
     if (!sameVisualTrack(last.current, value)) setRecordVersion(v => v + 1);
@@ -30,7 +32,8 @@ export function useDiscMotion(track: TrackSnapshot | null, distance: number, mot
     animation.current?.stop();
     translate.setValue(0);
     display(latest.current);
-    arm.setValue(resting(latest.current));
+    armRest.current = resting(latest.current);
+    arm.setValue(armRest.current);
     setStage('idle');
   }, [arm, display, setStage, translate]);
 
@@ -39,9 +42,10 @@ export function useDiscMotion(track: TrackSnapshot | null, distance: number, mot
     if (!motion || !latest.current || !last.current || distance <= 0) { reset(); return; }
     if (sameVisualTrack(last.current, latest.current)) {
       display(latest.current);
-      if (phaseRef.current === 'idle') {
+      if (phaseRef.current === 'idle' && !dragging.current && armRest.current !== resting(latest.current)) {
+        armRest.current = resting(latest.current);
         animation.current?.stop();
-        animation.current = timing(arm, resting(latest.current), discTimings.settle);
+        animation.current = timing(arm, armRest.current, discTimings.settle);
         animation.current.start();
       }
       return;
@@ -65,14 +69,15 @@ export function useDiscMotion(track: TrackSnapshot | null, distance: number, mot
     animation.current = timing(translate, 0, discTimings.enter);
     animation.current.start(({ finished }) => {
       if (!finished || generation !== token.current) return;
-      animation.current = timing(arm, resting(latest.current), discTimings.settle);
+      armRest.current = resting(latest.current);
+      animation.current = timing(arm, armRest.current, discTimings.settle);
       animation.current.start(({ finished: settled }) => {
         if (settled && generation === token.current) setStage('idle');
       });
     });
   }, [phase, motion, arm, translate, setStage]);
   useEffect(() => () => { token.current++; animation.current?.stop(); }, []);
-  return { shown, translate, arm, recordVersion, busy: phase !== 'idle' };
+  return { shown, translate, arm, recordVersion, phase, busy: phase !== 'idle', dragging };
 }
 
 export function useDiscSpin(active: boolean, motion: boolean, period = 14500) {

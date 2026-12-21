@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-ignore -- Node test runner requires the TypeScript file extension.
-import { skins, isSkinId, discDuration, discColors, mixColor, matrixColors, contrast, sameVisualTrack } from '../features/skins/skin-model.ts';
+import { skins, isSkinId, discDuration, discColors, mixColor, matrixColors, contrast, sameVisualTrack, stepMatrixLevels } from '../features/skins/skin-model.ts';
 
 test('two named skins are valid and stale preference values are rejected', () => {
   assert.deepEqual(skins.map(s => s.id), ['vinyl', 'dot-matrix']);
@@ -27,6 +27,7 @@ test('matrix colors derive from artwork and remain readable in light, dark and A
       const palette = matrixColors([color], dark, black);
       assert.ok(contrast(palette.foreground, palette.background) >= 4.5);
       assert.ok(contrast(palette.buttonText, palette.button) >= 4.5);
+      assert.equal(palette.button, palette.foreground);
     }
     assert.notEqual(matrixColors(['#ff2200'], dark, black).foreground, matrixColors(['#2244ff'], dark, black).foreground);
   }
@@ -37,4 +38,19 @@ test('metadata updates do not imply another vinyl exchange', () => {
   assert.equal(sameVisualTrack(a, {...a, id: 'updated', artwork: 'new-art', durationMs: 1200}), true);
   assert.equal(sameVisualTrack(a, {...a, queueItemId: '2'}), false);
   assert.equal(sameVisualTrack(a, {...a, id: 'next', title: 'Different song'}), false);
+});
+
+test('visualizer drains from the top and refills from the bottom at two dots per frame', () => {
+  let levels = [7, 4, 2, 0];
+  const silence = [0, 0, 0, 0];
+  for (const expected of [[5, 2, 0, 0], [3, 0, 0, 0], [1, 0, 0, 0], silence]) {
+    levels = stepMatrixLevels(levels, silence);
+    assert.deepEqual(levels, expected);
+  }
+  assert.equal(stepMatrixLevels(levels, silence), levels);
+  const nextSong = [5, 1, 7, 3];
+  for (const expected of [[2, 1, 2, 2], [4, 1, 4, 3], [5, 1, 6, 3], nextSong]) {
+    levels = stepMatrixLevels(levels, nextSong);
+    assert.deepEqual(levels, expected);
+  }
 });

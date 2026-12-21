@@ -11,6 +11,7 @@ export const fontFamilies = {
 } as const;
 
 export const appFontAssets = {
+  "EchoMatrix-Regular": require("../assets/fonts/EchoMatrix-Regular.ttf"),
   "Figtree-400": require("../assets/fonts/Figtree-400.ttf"),
   "Figtree-600": require("../assets/fonts/Figtree-600.ttf"),
   "Figtree-700": require("../assets/fonts/Figtree-700.ttf"),

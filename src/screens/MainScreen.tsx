@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { AppState, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ActivityIndicator, Button, IconButton, Text, useTheme } from 'react-native-paper';
@@ -18,11 +18,27 @@ export function MainScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const focused = useIsFocused();
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
+  const [headerVisible, setHeaderVisible] = useState(false);
+  const hideHeader = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touch = useRef<{ x: number; y: number; at: number } | null>(null);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => setAppActive(state === 'active'));
     return () => subscription.remove();
   }, []);
   const active = appActive && focused;
+  useEffect(() => {
+    if (!active) {
+      if (hideHeader.current) clearTimeout(hideHeader.current);
+      setHeaderVisible(false);
+    }
+    return () => { if (hideHeader.current) clearTimeout(hideHeader.current); };
+  }, [active]);
+  const revealHeader = () => {
+    if (!active) return;
+    setHeaderVisible(true);
+    if (hideHeader.current) clearTimeout(hideHeader.current);
+    hideHeader.current = setTimeout(() => setHeaderVisible(false), 3300);
+  };
   const insets = useSafeAreaInsets();
   const motion = useMotionEnabled();
   const { skin } = useSkinPreference();
@@ -30,17 +46,29 @@ export function MainScreen() {
   const { preferences } = useInterfacePreferences();
   const { track, status, error, refresh, requestPermission, control } = useNowPlaying();
   const foreground = !theme.dark ? '#24262a' : '#f8f6f3';
-  const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: tablet && preferences.tabletNavigationSide === 'left' ? 'flex-start' : 'flex-end', paddingTop: insets.top, paddingHorizontal: 8 }}>
-      <IconButton icon="cog-outline" iconColor={foreground} accessibilityLabel="Open settings" onPress={() => navigation.navigate('Settings')} />
-    </View>
-  );
+  const left = tablet && preferences.tabletNavigationSide === 'left';
   const feedback = status === 'permission' ? (
     <Button mode="outlined" textColor={foreground} style={{ borderColor: foreground }} icon="bell-outline" onPress={() => void requestPermission()}>Grant notification access</Button>
   ) : status === 'loading' ? <ActivityIndicator color={foreground} /> : status === 'disconnected' ? (
     <Button textColor={foreground} onPress={() => void refresh()}>Reconnect media session</Button>
   ) : status === 'unsupported' ? <Text style={{ color: foreground, fontSize: 12 }}>Android development build required for media access.</Text> : error ? <Text style={{ color: foreground, fontSize: 12 }}>{error}</Text> : null;
   const current = status === 'ready' ? track : null;
-  return skin === 'dot-matrix' ? <DotMatrixSkin track={current} active={active} control={control} header={header} feedback={feedback} /> :
-    <VinylSkin track={current} active={active} motion={motion} control={control} header={header} feedback={feedback} />;
+  return <View style={{ flex: 1 }}
+    onTouchStart={e => { const { pageX, pageY } = e.nativeEvent; touch.current = { x: pageX, y: pageY, at: Date.now() }; }}
+    onTouchCancel={() => { touch.current = null; }}
+    onTouchEnd={e => {
+      const start = touch.current;
+      touch.current = null;
+      if (start && Date.now() - start.at < 500 && Math.hypot(e.nativeEvent.pageX - start.x, e.nativeEvent.pageY - start.y) < 12) revealHeader();
+    }}>
+    {skin === 'dot-matrix' ? <DotMatrixSkin track={current} active={active} motion={motion} control={control} feedback={feedback} /> :
+      <VinylSkin track={current} active={active} motion={motion} control={control} feedback={feedback} />}
+    <View pointerEvents="box-none" style={[styles.header, { top: insets.top + 5, ...(left ? { left: insets.left + 8 } : { right: insets.right + 8 }) }]}>
+      {headerVisible ? <IconButton icon="cog-outline" iconColor={foreground} containerColor={theme.colors.surface} accessibilityLabel="Open settings" onPress={() => navigation.navigate('Settings')} /> :
+        <Pressable accessibilityRole="button" accessibilityLabel="Reveal settings button" onPress={revealHeader} style={{ width: 48, height: 48 }} />}
+    </View>
+  </View>;
 }
+const styles = StyleSheet.create({
+  header: { position: 'absolute', zIndex: 20, elevation: 12 },
+});

@@ -2,11 +2,15 @@ name: Android Debug Test APK
 
 on:
   workflow_dispatch:
-  # Revalidate build tooling when it is changed; normal code pushes use Checks.
+  # Generate a fresh base when native code or its build tooling changes.
   push:
     branches: [main]
     paths:
       - '.github/workflows/android-debug-test.yml'
+      - 'modules/**'
+      - 'plugins/**'
+      - 'app.json'
+      - 'package-lock.json'
 
 permissions:
   contents: read

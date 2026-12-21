@@ -1,9 +1,9 @@
 import React from "react";
-import { ActivityIndicator, AppState, Platform, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
-import * as NavigationBar from "expo-navigation-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { nowPlaying } from "@/features/now-playing/bridge";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { PaperProvider } from "react-native-paper";
@@ -31,22 +31,12 @@ function AppContent() {
   }, [mode, trueBlack]);
   const ready = (fontsLoaded || Boolean(fontError)) && modeReady && themeReady && interfaceReady && skinReady;
   React.useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
-  React.useEffect(() => {
-    if (Platform.OS !== "android") return;
-    const immersive = () => {
-      void NavigationBar.setButtonStyleAsync(theme.dark ? "light" : "dark").catch(() => {});
-      void NavigationBar.setVisibilityAsync("hidden").catch(() => {});
-    };
-    immersive();
-    const subscription = AppState.addEventListener("change", state => { if (state === "active") immersive(); });
-    return () => subscription.remove();
-  }, [theme.dark]);
   return <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.background }}>
     <SafeAreaProvider><KeyboardProvider><PaperProvider theme={theme}>
       {ready ? <NavigationContainer theme={getNavigationTheme(theme)}>
         <ToastProvider><TabBarProvider><AppNavigator /></TabBarProvider></ToastProvider>
       </NavigationContainer> : <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color={theme.colors.primary} /></View>}
-      <StatusBar hidden style={theme.dark ? "light" : "dark"} />
+      {Platform.OS !== "android" || !nowPlaying?.setImmersiveMode ? <StatusBar style={theme.dark ? "light" : "dark"} /> : null}
     </PaperProvider></KeyboardProvider></SafeAreaProvider>
   </GestureHandlerRootView>;
 }

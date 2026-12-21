@@ -10,6 +10,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 class NowPlayingModule : Module() {
   private val spectrum = AudioSpectrum()
+  private val immersiveWindow = ImmersiveWindow()
   private val sessionObserver: (String, Map<String, Any?>) -> Unit = { name, payload ->
     runCatching { sendEvent(name, payload) }
   }
@@ -37,8 +38,13 @@ class NowPlayingModule : Module() {
     OnDestroy {
       SessionRepository.main.post { stopObserving(); spectrum.stop() }
     }
+    OnActivityEntersForeground { SessionRepository.main.post { immersiveWindow.apply(appContext.currentActivity) } }
     OnActivityEntersBackground { SessionRepository.main.post { spectrum.stop() } }
     OnStopObserving("onSpectrum") { SessionRepository.main.post { spectrum.stop() } }
+
+    AsyncFunction("setImmersiveMode") { enabled: Boolean, darkIcons: Boolean ->
+      immersiveWindow.set(appContext.currentActivity, enabled, darkIcons)
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("artworkColors") { uri: String ->
       val context = requireNotNull(appContext.reactContext).applicationContext
