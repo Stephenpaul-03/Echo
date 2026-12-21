@@ -1,67 +1,62 @@
-import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Image } from "expo-image";
-import { ActivityIndicator, Button, Icon, useTheme } from "react-native-paper";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppBar } from "@/components/layout/AppBar";
-import { DesignText as Text } from "@/components/DesignText";
-import { EmptyState } from "@/components/EmptyStates";
-import { useNowPlaying } from "@/features/now-playing/use-now-playing";
-import { useVisualTrack } from "@/features/now-playing/use-visual-track";
-import type { RootParamList } from "@/navigation/types";
+import React, { useEffect, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ActivityIndicator, Button, IconButton, Menu, Text, useTheme } from 'react-native-paper';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMotionEnabled } from '@/components/animations/Motion';
+import { useNowPlaying } from '@/features/now-playing/use-now-playing';
+import { DiscSkin } from '@/features/skins/components/disc-skin';
+import { DotMatrixSkin } from '@/features/skins/components/dot-matrix-skin';
+import { skins } from '@/features/skins/skin-model';
+import { useSkinPreference } from '@/features/skins/use-skin-preference';
+import type { RootParamList } from '@/navigation/types';
 
-// Temporary native integration screen. The skin design is deliberately deferred.
 export function MainScreen() {
   const theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
+  const focused = useIsFocused();
+  const [appActive, setAppActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', state => setAppActive(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+  const active = appActive && focused;
   const insets = useSafeAreaInsets();
-  const { track, status, error, refresh, requestPermission } = useNowPlaying();
-  const visible = useVisualTrack(track);
-  const [failedArtwork, setFailedArtwork] = React.useState<string | null>(null);
-  const artwork = visible?.artwork;
-  React.useEffect(() => { setFailedArtwork(null); }, [artwork]);
-  const showTrack = status === "ready" && visible;
+  const motion = useMotionEnabled();
+  const { skin, selectSkin, ready } = useSkinPreference();
+  const [menu, setMenu] = useState(false);
+  const { track, status, error, refresh, requestPermission, control } = useNowPlaying();
+  const selected = skins.find(item => item.id === skin)!;
+  const light = skin === 'compact-disc' && !theme.dark;
+  const foreground = (skin === 'dot-matrix' && !theme.dark) || light ? '#24262a' : '#f8f6f3';
+  const mainColor = skin === 'dot-matrix' ? (theme.dark ? '#191a1c' : '#f1f0ec') : light ? '#f5f4f0' : '#141317';
+  const header = (
+    <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+      <Menu visible={menu} onDismiss={() => setMenu(false)} anchor={
+        <Button icon={selected.icon} textColor={foreground} onPress={() => setMenu(true)} disabled={!ready} accessibilityLabel="Choose skin">{selected.label}</Button>
+      }>
+        {skins.map(item => <Menu.Item key={item.id} leadingIcon={item.icon} title={item.label} trailingIcon={item.id === skin ? 'check' : undefined}
+          onPress={() => { selectSkin(item.id); setMenu(false); }} />)}
+      </Menu>
+      <IconButton icon="cog-outline" iconColor={foreground} accessibilityLabel="Open settings" onPress={() => navigation.navigate('Settings')} />
+    </View>
+  );
+  const feedback = status === 'permission' ? (
+    <Button mode="outlined" textColor={foreground} style={{ borderColor: foreground }} icon="bell-outline" onPress={() => void requestPermission()}>Grant notification access</Button>
+  ) : status === 'loading' ? <ActivityIndicator color={foreground} /> : status === 'disconnected' ? (
+    <Button textColor={foreground} onPress={() => void refresh()}>Reconnect media session</Button>
+  ) : status === 'unsupported' ? <Text style={{ color: foreground, fontSize: 12 }}>Android development build required for media access.</Text> : error ? <Text style={{ color: foreground, fontSize: 12 }}>{error}</Text> : null;
+  const current = status === 'ready' ? track : null;
   return (
-    <View style={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <AppBar title="Echo Reborn" onSettingsPress={() => navigation.navigate("Settings")} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-        {showTrack ? (
-          <>
-            <View style={[styles.artwork, { backgroundColor: theme.colors.surfaceVariant }]}>
-              {artwork && artwork !== failedArtwork
-                ? <Image source={{ uri: artwork }} style={StyleSheet.absoluteFill} contentFit="contain" cachePolicy="memory-disk" onError={() => setFailedArtwork(artwork)} accessibilityLabel="Album artwork" />
-                : visible.artworkPending
-                  ? <ActivityIndicator />
-                  : <Icon source="music-note" size={72} color={theme.colors.onSurfaceVariant} />}
-            </View>
-            <Text variant="headlineSmall" style={styles.center}>{visible.title}</Text>
-            <Text variant="bodyLarge" style={styles.center}>{visible.artist}</Text>
-            {visible.album ? <Text variant="bodyMedium" style={styles.center}>{visible.album}</Text> : null}
-            <Text variant="labelMedium" style={styles.center}>{visible.source} · {track?.playing ? "Playing" : "Paused"}</Text>
-          </>
-        ) : status === "permission" ? (
-          <>
-            <EmptyState icon="bell-outline" title="Notification access required" subtitle="Allow Echo Reborn to read Android media sessions and display album artwork." />
-            <Button mode="contained" onPress={() => void requestPermission()}>Open notification access</Button>
-          </>
-        ) : status === "loading" || (status === "ready" && !visible) ? (
-          <ActivityIndicator accessibilityLabel="Connecting to media sessions" />
-        ) : (
-          <EmptyState icon="music-note-off-outline"
-            title={status === "unsupported" ? "Android media access required" : status === "disconnected" ? "Media connection unavailable" : "Nothing playing"}
-            subtitle={status === "unsupported" ? "Use an Android development build to access media sessions." : "Start playback in a compatible music app."} />
-        )}
-        {error ? <Text style={{ color: theme.colors.error, textAlign: "center" }}>{error}</Text> : null}
-        {status !== "unsupported" ? <Button mode="text" onPress={() => void refresh()}>Refresh</Button> : null}
-      </ScrollView>
+    <View style={{ flex: 1, backgroundColor: mainColor, paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: insets.bottom }}>
+      {focused ? <StatusBar style={foreground === '#24262a' ? 'dark' : 'light'} /> : null}
+      {skin === 'dot-matrix' ? <DotMatrixSkin track={current} active={active} control={control} header={header} feedback={feedback} /> :
+        <DiscSkin key={skin} cd={skin === 'compact-disc'} light={light} track={current} active={active} motion={motion} control={control} header={header} feedback={feedback} />}
     </View>
   );
 }
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 12 },
-  artwork: { width: "100%", maxWidth: 320, aspectRatio: 1, alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: 16 },
-  center: { textAlign: "center" },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
 });

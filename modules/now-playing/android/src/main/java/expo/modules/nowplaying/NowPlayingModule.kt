@@ -1,5 +1,7 @@
 package expo.modules.nowplaying
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.provider.Settings
 import expo.modules.kotlin.functions.Queues
@@ -7,6 +9,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 class NowPlayingModule : Module() {
+  private val spectrum = AudioSpectrum()
   private val sessionObserver: (String, Map<String, Any?>) -> Unit = { name, payload ->
     runCatching { sendEvent(name, payload) }
   }
@@ -23,7 +26,7 @@ class NowPlayingModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("NowPlaying")
-    Events("onTrackUpdate", "onNoSession", "onDisconnected", "onVolumeChanged")
+    Events("onTrackUpdate", "onNoSession", "onDisconnected", "onVolumeChanged", "onSpectrum")
 
     OnStartObserving("onTrackUpdate") {
       SessionRepository.main.post { ensureSessions(); SessionRepository.refresh() }
@@ -32,8 +35,23 @@ class NowPlayingModule : Module() {
       SessionRepository.main.post { stopObserving() }
     }
     OnDestroy {
-      SessionRepository.main.post { stopObserving() }
+      SessionRepository.main.post { stopObserving(); spectrum.stop() }
     }
+    OnActivityEntersBackground { SessionRepository.main.post { spectrum.stop() } }
+    OnStopObserving("onSpectrum") { SessionRepository.main.post { spectrum.stop() } }
+
+    AsyncFunction("artworkColors") { uri: String ->
+      val context = requireNotNull(appContext.reactContext).applicationContext
+      ArtworkPalette.colors(context, uri)
+    }.runOnQueue(Queues.DEFAULT)
+
+    AsyncFunction("startSpectrum") {
+      val context = requireNotNull(appContext.reactContext)
+      if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) false
+      else spectrum.start { bands -> runCatching { sendEvent("onSpectrum", mapOf("bands" to bands)) } }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("stopSpectrum") { spectrum.stop() }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("getPermissionStatus") {
       val context = requireNotNull(appContext.reactContext)
